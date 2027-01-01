@@ -6,9 +6,18 @@ on: # rebuild any PRs and main branch changes
       - main
       - 'releases/*'
 
+# A new commit of a pull request replaces its older run. Every other run is kept.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build: # make sure build/ci work properly
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # @vercel/ncc 0.27 hashes with MD4, which OpenSSL 3 (Node.js 17 and later) turns off.
+      NODE_OPTIONS: --openssl-legacy-provider
     steps:
       - uses: actions/checkout@v2
       - run: |
